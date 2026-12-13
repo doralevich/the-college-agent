@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { syncToMailchimp } from "@/lib/newsletter";
 import { limit } from "@/lib/rate-limit";
+import { mailFetch, mailKey } from "@/lib/mail-transport";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -49,9 +50,9 @@ export async function POST(req: NextRequest) {
 
     if (dbError) throw dbError;
 
-    const mandrillKey = process.env.MANDRILL_API_KEY;
+    const mandrillKey = mailKey();
     if (mandrillKey) {
-      await fetch("https://mandrillapp.com/api/1.0/messages/send", {
+      await mailFetch("https://mandrillapp.com/api/1.0/messages/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

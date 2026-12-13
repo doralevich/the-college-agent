@@ -1,6 +1,7 @@
 import { ApiError, json, readJson, route } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { limit, tooManyRequests } from "@/lib/rate-limit";
+import { mailFetch, mailKey } from "@/lib/mail-transport";
 
 // Org/charity partner applications (PRD): a club, team, Greek chapter, or charity that
 // wants ambassador sales to fund the group. Stored pending; David activates and sets
@@ -41,9 +42,9 @@ export const POST = route(async (req) => {
   if (error) throw new ApiError(500, "db_error", "Couldn't submit. Try again.");
 
   // Heads-up email, best-effort.
-  const mandrillKey = process.env.MANDRILL_API_KEY;
+  const mandrillKey = mailKey();
   if (mandrillKey) {
-    fetch("https://mandrillapp.com/api/1.0/messages/send", {
+    mailFetch("https://mandrillapp.com/api/1.0/messages/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

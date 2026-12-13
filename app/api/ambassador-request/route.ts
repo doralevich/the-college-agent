@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { limit } from "@/lib/rate-limit";
 import { AMBASSADOR_PROGRAM_ENABLED } from "@/lib/ambassador";
+import { mailFetch, mailKey } from "@/lib/mail-transport";
 
 type AmbassadorRequest = {
   // Personal Information
@@ -128,7 +129,7 @@ export async function POST(req: NextRequest) {
       console.error("ambassador-request: db insert failed", dbErr);
     }
 
-    const mandrillKey = process.env.MANDRILL_API_KEY;
+    const mandrillKey = mailKey();
     if (!mandrillKey) {
       return NextResponse.json({ error: "Email is not configured yet." }, { status: 503 });
     }
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
     ];
     const socialRows = socials.filter(([, v]) => v).map(([label, v]) => row(label, v)).join("");
 
-    await fetch("https://mandrillapp.com/api/1.0/messages/send", {
+    await mailFetch("https://mandrillapp.com/api/1.0/messages/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -195,7 +196,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Thank-you email to the applicant
-    await fetch("https://mandrillapp.com/api/1.0/messages/send", {
+    await mailFetch("https://mandrillapp.com/api/1.0/messages/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
