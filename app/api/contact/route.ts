@@ -1,6 +1,7 @@
 import { ApiError, json, readJson, route } from "@/lib/http";
 import { syncToMailchimp } from "@/lib/newsletter";
 import { limit, tooManyRequests } from "@/lib/rate-limit";
+import { mailFetch, mailKey } from "@/lib/mail-transport";
 
 // The /contact form: sends the message to David via Mandrill (reply-to the sender, so
 // answering is one click) and mirrors the address into Mailchimp tagged "contact".
@@ -31,7 +32,7 @@ export const POST = route(async (req) => {
   const message = (body.message ?? "").trim().slice(0, 4000);
   if (!message) throw new ApiError(400, "invalid_message", "Write us a message.");
 
-  const mandrillKey = process.env.MANDRILL_API_KEY;
+  const mandrillKey = mailKey();
   if (!mandrillKey) {
     console.error("[contact] MANDRILL_API_KEY missing — message not deliverable");
     throw new ApiError(503, "unavailable", "The contact form is down. Email us at hello@thecollegeagent.ai.");
@@ -40,7 +41,7 @@ export const POST = route(async (req) => {
   const esc = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br />");
 
-  const res = await fetch("https://mandrillapp.com/api/1.0/messages/send", {
+  const res = await mailFetch("https://mandrillapp.com/api/1.0/messages/send", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
